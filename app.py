@@ -13,6 +13,18 @@ database.init_db()
 
 # ---------- 表單檢查工具 ----------
 
+# 圓餅圖和分類長條共用的顏色，依序分配給各分類
+PALETTE = ["#4f7cff", "#ff8a4c", "#22b8a6", "#f5b83d",
+           "#a76bf0", "#ef5da8", "#5ac8fa", "#94a3b8"]
+
+
+def shift_month(month, delta):
+    """把 2026-12 這種月份往前或往後移 delta 個月，例如 delta=-1 得到 2026-11"""
+    year, mon = map(int, month.split("-"))
+    total = year * 12 + (mon - 1) + delta
+    return f"{total // 12:04d}-{total % 12 + 1:02d}"
+
+
 def parse_month(text):
     """把 YYYY-MM 轉成標準格式，格式不對就回傳本月"""
     try:
@@ -21,8 +33,15 @@ def parse_month(text):
         return date.today().strftime("%Y-%m")
 
 
+KIND_LABELS = {"expense": "支出", "income": "收入"}
+
+
 def read_expense_form(form):
-    """從表單讀出日期、分類、品項、金額；有錯回傳 (None, 錯誤訊息)"""
+    """從表單讀出日期、分類、品項、金額、種類；有錯回傳 (None, 錯誤訊息)"""
+    kind = form.get("kind", "expense")
+    if kind not in database.KINDS:
+        return None, "種類只能是支出或收入"
+
     try:
         day = date.fromisoformat(form.get("date", "").strip()).isoformat()
     except ValueError:
@@ -41,7 +60,7 @@ def read_expense_form(form):
     if amount <= 0:
         return None, "金額要大於 0"
 
-    return (day, category, item, amount), None
+    return (day, category, item, amount, kind), None
 
 
 # ---------- 頁面 ----------
@@ -52,12 +71,29 @@ def index():
     rows = database.list_expenses(month)
     totals = database.get_category_totals(month)
     grand_total = sum(total for _, total in totals)
+    income, expense = database.get_month_summary(month)
+
+    # 每個分類配一個顏色；超過色票數量就從頭循環
+    colors = [PALETTE[i % len(PALETTE)] for i in range(len(totals))]
+    chart_data = {
+        "labels": [category for category, _ in totals],
+        "values": [total for _, total in totals],
+        "colors": colors,
+    }
+
     return render_template(
         "index.html",
         month=month,
+        prev_month=shift_month(month, -1),
+        next_month=shift_month(month, 1),
         rows=rows,
         totals=totals,
+        colors=colors,
+        chart_data=chart_data,
         grand_total=grand_total,
+        income=income,
+        expense=expense,
+        balance=income - expense,
         today=date.today().isoformat(),
     )
 
@@ -69,8 +105,8 @@ def add():
         flash(error, "error")
     else:
         database.add_expense(*data)
-        day, category, item, amount = data
-        flash(f"已記錄：{day} [{category}] {item} {amount} 元", "success")
+        day, category, item, amount, kind = data
+        flash(f"已記錄{KIND_LABELS[kind]}：{day} [{category}] {item} {amount} 元", "success")
         # 新增完跳到那筆資料所在的月份
         return redirect(url_for("index", month=day[:7]))
     return redirect(url_for("index"))
