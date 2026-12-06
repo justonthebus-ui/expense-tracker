@@ -66,11 +66,13 @@ def print_rows(rows):
         return
     print("編號 | 日期       | 分類 | 品項 | 金額")
     print("-" * 40)
-    for expense_id, day, category, item, amount in rows:
-        print(f"{expense_id:>4} | {day} | {category} | {item} | {amount} 元")
+    for expense_id, day, category, item, amount, kind in rows:
+        sign = "+" if kind == "income" else "-"
+        print(f"{expense_id:>4} | {day} | {category} | {item} | {sign}{amount} 元")
     print("-" * 40)
-    total = sum(row[4] for row in rows)
-    print(f"共 {len(rows)} 筆，合計 {total} 元")
+    income = sum(row[4] for row in rows if row[5] == "income")
+    expense = sum(row[4] for row in rows if row[5] == "expense")
+    print(f"共 {len(rows)} 筆，收入 {income} 元，支出 {expense} 元，結餘 {income - expense} 元")
 
 
 # ---------- 選單功能 ----------
@@ -118,7 +120,7 @@ def edit():
         print(f"找不到第 {expense_id} 筆")
         return
 
-    _, old_date, old_category, old_item, old_amount = row
+    _, old_date, old_category, old_item, old_amount, _ = row
     print("直接按 Enter 代表不修改")
     day = ask_date(f"日期（{old_date}）：", old_date)
     item = ask_text(f"品項（{old_item}）：", old_item)
@@ -136,7 +138,7 @@ def delete():
         print(f"找不到第 {expense_id} 筆")
         return
 
-    _, day, category, item, amount = row
+    _, day, category, item, amount, _ = row
     confirm = input(f"確定刪除「{day} {item} {amount} 元」？(y/n)：").strip().lower()
     if confirm == "y":
         database.delete_expense(expense_id)
@@ -178,4 +180,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()

@@ -7,8 +7,14 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <header>
-    <a href="{{ url_for('index') }}" class="logo">💰 記帳程式</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="{{ url_for('index') }}" class="logo">
+        <span class="logo-mark">$</span>
+        <span>記帳本</span>
+      </a>
+      <span class="topbar-sub">收入、支出一目了然</span>
+    </div>
   </header>
 
   <main>
@@ -20,5 +26,7 @@
 
     {% block content %}{% endblock %}
   </main>
+
+  {% block scripts %}{% endblock %}
 </body>
 </html>

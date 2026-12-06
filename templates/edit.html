@@ -8,10 +8,18 @@
 {% set category = form.category if form else row[2] %}
 {% set item = form.item if form else row[3] %}
 {% set amount = form.amount if form else row[4] %}
+{% set kind = form.kind if form else row[5] %}
 
 <section class="card">
   <h2>修改第 {{ row[0] }} 筆</h2>
   <form method="post" class="expense-form">
+    <fieldset class="kind-toggle">
+      <legend>種類</legend>
+      <div class="options">
+        <label><input type="radio" name="kind" value="expense" {{ 'checked' if kind != 'income' }}><span>支出</span></label>
+        <label><input type="radio" name="kind" value="income" {{ 'checked' if kind == 'income' }}><span>收入</span></label>
+      </div>
+    </fieldset>
     <label>日期
       <input type="date" name="date" value="{{ day }}" required>
     </label>
@@ -24,8 +32,10 @@
     <label>金額
       <input type="number" name="amount" min="1" step="1" value="{{ amount }}" required>
     </label>
-    <button type="submit">儲存</button>
-    <a href="{{ url_for('index', month=row[1][:7]) }}" class="cancel">取消</a>
+    <div class="form-actions">
+      <button type="submit" class="btn-primary">儲存</button>
+      <a href="{{ url_for('index', month=row[1][:7]) }}" class="cancel">取消</a>
+    </div>
   </form>
 </section>
 {% endblock %}
