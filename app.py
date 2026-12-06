@@ -1,12 +1,18 @@
+import os
 from datetime import date, datetime
 
+from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, request, url_for
 
 import database
 
+# 讀取同資料夾的 .env，把裡面的金鑰放進環境變數
+load_dotenv()
+
 app = Flask(__name__)
-# flash 訊息需要 secret_key；這是本機自己用的小程式，固定字串就好
-app.secret_key = "expense-tracker-local"
+# flash 訊息需要 secret_key。
+# 部署到網路上時，從伺服器的環境變數讀取真正的金鑰；在自己電腦上沒設定，就用開發用的字串
+app.secret_key = os.environ.get("SECRET_KEY", "expense-tracker-local")
 
 database.init_db()
 
